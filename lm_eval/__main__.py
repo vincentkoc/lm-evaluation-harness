@@ -246,6 +246,18 @@ def setup_parser() -> argparse.ArgumentParser:
         help="Comma separated string arguments passed to wandb.config.update. Use this to trace parameters that aren't already traced by default. eg. `lr=0.01,repeats=3",
     )
     parser.add_argument(
+        "--opik_args",
+        type=str,
+        default="",
+        help="Comma separated arguments used to configure Comet Opik tracing/logging, e.g. `project_name=lm-eval,dataset_prefix=lm-eval-`.",
+    )
+    parser.add_argument(
+        "--opik_config_args",
+        type=str,
+        default="",
+        help="Comma separated metadata stored alongside Opik traces, e.g. `benchmark=mmlu,framework=lm-eval`.",
+    )
+    parser.add_argument(
         "--hf_hub_log_args",
         type=str,
         default="",
@@ -307,7 +319,7 @@ def cli_evaluate(args: Union[argparse.Namespace, None] = None) -> None:
     # defer loading `lm_eval` submodules for faster CLI load
     from lm_eval import evaluator, utils
     from lm_eval.evaluator import request_caching_arg_to_dict
-    from lm_eval.loggers import EvaluationTracker, WandbLogger
+    from lm_eval.loggers import EvaluationTracker, WandbLogger, OpikLogger
     from lm_eval.tasks import TaskManager
     from lm_eval.utils import (
         handle_non_serializable,
@@ -319,6 +331,15 @@ def cli_evaluate(args: Union[argparse.Namespace, None] = None) -> None:
         wandb_args_dict = simple_parse_args_string(args.wandb_args)
         wandb_config_args_dict = simple_parse_args_string(args.wandb_config_args)
         wandb_logger = WandbLogger(wandb_args_dict, wandb_config_args_dict)
+    else:
+        wandb_logger = None
+
+    if args.opik_args:
+        opik_args_dict = simple_parse_args_string(args.opik_args)
+        opik_config_args_dict = simple_parse_args_string(args.opik_config_args)
+        opik_logger = OpikLogger(opik_args_dict, opik_config_args_dict)
+    else:
+        opik_logger = None
 
     utils.setup_logging(args.verbosity)
     eval_logger = logging.getLogger(__name__)
@@ -487,6 +508,7 @@ def cli_evaluate(args: Union[argparse.Namespace, None] = None) -> None:
     )
 
     if results is not None:
+        samples = None
         if args.log_samples:
             samples = results.pop("samples")
         dumped = json.dumps(
@@ -498,7 +520,7 @@ def cli_evaluate(args: Union[argparse.Namespace, None] = None) -> None:
         batch_sizes = ",".join(map(str, results["config"]["batch_sizes"]))
 
         # Add W&B logging
-        if args.wandb_args:
+        if args.wandb_args and wandb_logger is not None:
             try:
                 wandb_logger.post_init(results)
                 wandb_logger.log_eval_result()
@@ -506,6 +528,15 @@ def cli_evaluate(args: Union[argparse.Namespace, None] = None) -> None:
                     wandb_logger.log_eval_samples(samples)
             except Exception as e:
                 eval_logger.info(f"Logging to Weights and Biases failed due to {e}")
+
+        if args.opik_args and opik_logger is not None:
+            try:
+                opik_logger.post_init(results)
+                opik_logger.log_eval_result()
+                if args.log_samples and samples is not None:
+                    opik_logger.log_eval_samples(samples)
+            except Exception as e:
+                eval_logger.info(f"Logging to Comet Opik failed due to {e}")
 
         evaluation_tracker.save_results_aggregated(
             results=results, samples=samples if args.log_samples else None
@@ -531,9 +562,12 @@ def cli_evaluate(args: Union[argparse.Namespace, None] = None) -> None:
         if "groups" in results:
             print(make_table(results, "groups"))
 
-        if args.wandb_args:
+        if args.wandb_args and wandb_logger is not None:
             # Tear down wandb run once all the logging is done.
             wandb_logger.run.finish()
+
+        if args.opik_args and opik_logger is not None:
+            opik_logger.finish()
 
 
 if __name__ == "__main__":
