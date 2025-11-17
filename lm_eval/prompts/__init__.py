@@ -51,6 +51,46 @@ def get_prompt(prompt_id: str, dataset_name: str = None, subset_name: str = None
             raise ValueError(
                 f"{prompt_name} not in prompt list {prompts.all_template_names}"
             )
+    elif category_name == "opik":
+        try:
+            from opik.api_objects import opik_client
+            from opik.api_objects.prompt import client as opik_prompt_client
+        except ModuleNotFoundError as exception:
+            raise type(exception)(
+                "Tried to load an Opik prompt, but the `opik` package is not installed. "
+                "Install it via `pip install lm-eval[opik]` or `pip install opik`."
+            )
+
+        prompt_identifier, _, commit = prompt_name.partition("@")
+        client = opik_client.get_client_cached()
+        prompt_client = opik_prompt_client.PromptClient(client.rest_client)
+        prompt_version = prompt_client.get_prompt(
+            name=prompt_identifier, commit=commit or None
+        )
+        if prompt_version is None:
+            raise ValueError(
+                f"Prompt '{prompt_identifier}' not found in the configured Opik workspace."
+            )
+
+        metadata = prompt_version.metadata or {}
+        prompt_config = metadata.get("lm_eval_prompt", metadata)
+
+        doc_to_text = prompt_config.get("doc_to_text") or prompt_version.template
+        doc_to_target = prompt_config.get("doc_to_target")
+        if doc_to_target is None:
+            raise ValueError(
+                "Opik prompt metadata must define `doc_to_target` in `lm_eval_prompt`. "
+                "Example metadata: {'lm_eval_prompt': {'doc_to_text': '...', 'doc_to_target': '...'}}"
+            )
+
+        prompt_payload = {
+            "doc_to_text": doc_to_text,
+            "doc_to_target": doc_to_target,
+        }
+        if "doc_to_choice" in prompt_config and prompt_config["doc_to_choice"] is not None:
+            prompt_payload["doc_to_choice"] = prompt_config["doc_to_choice"]
+
+        return PromptString(prompt_payload)
     elif ".yaml" in category_name:
         import yaml
 
