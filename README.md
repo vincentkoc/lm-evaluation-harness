@@ -570,6 +570,28 @@ lm_eval \
 
 In the stdout, you will find the link to the W&B run page as well as link to the generated report. You can find an example of this workflow in [examples/visualize-wandb.ipynb](examples/visualize-wandb.ipynb), and an example of how to integrate it beyond the CLI.
 
+### Comet Opik
+
+[Comet Opik](https://www.comet.com/docs/opik/) provides tracing, dataset management, prompt experimentation, and evaluation dashboards for LLM workflows. The harness can stream evaluation summaries as well as every logged sample (prompts, generations, metrics) directly to Opik.
+
+1. Install the optional dependency: `pip install lm_eval[opik]`.
+2. Configure the Opik client via `opik configure` or set the usual `OPIK_*` environment variables so that `opik.Opik()` can authenticate.
+3. Run the harness with `--opik_args` to enable logging. Any keys recognised by `opik.Opik(...)` (`project_name`, `workspace`, `host`, `api_key`, …) can be supplied alongside logging options such as `dataset_prefix`, `dataset_name`, `experiment_prefix`, `trace_name`, `log_sample_traces`, and `log_sample_dataset`. Additional metadata can be provided through `--opik_config_args`.
+
+```bash
+lm_eval \
+    --model hf \
+    --model_args pretrained=microsoft/phi-2 \
+    --tasks mmlu \
+    --log_samples \
+    --opik_args project_name=lm-eval,dataset_prefix=lm-eval-,experiment_prefix=harness- \
+    --opik_config_args benchmark=mmlu,framework=lm-eval
+```
+
+Per-sample traces and dataset entries are only uploaded when `--log_samples` is set. Each task uses its own dataset (defaulting to the task name) and a uniquely named experiment per run. Logs contain the CLI configuration, aggregation tables, and serialized copies of metrics for reproducibility.
+
+You can also store and reuse prompts defined inside Opik. Reference an Opik prompt from any task by specifying `use_prompt: "opik:prompt-name"` (or `opik:prompt-name@commit` for a specific version). The prompt’s metadata must contain an `lm_eval_prompt` dictionary with at least `doc_to_text` and `doc_to_target` templates so the harness knows how to format inputs and targets.
+
 ## Contributing
 
 Check out our [open issues](https://github.com/EleutherAI/lm-evaluation-harness/issues) and feel free to submit pull requests!
@@ -624,6 +646,7 @@ Extras dependencies can be installed via `pip install -e ".[NAME]"`
 | testing              | Run test suite                 | sae_lens       | SAELens model steering                |
 | unitxt               | Run unitxt tasks               |                |                                       |
 | wandb                | Weights & Biases               | sparsify       | Sparsify model steering               |
+| opik                 | Comet Opik tracing & prompts   |                |                                       |
 | zeno                 | Result visualization           | vllm           | vLLM models                           |
 
 ## Cite as
