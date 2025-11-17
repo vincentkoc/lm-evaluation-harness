@@ -60,6 +60,10 @@ This mode supports a number of command-line arguments, the details of which can 
 
 - `--wandb_args`:  Tracks logging to Weights and Biases for evaluation runs and includes args passed to `wandb.init`, such as `project` and `job_type`. Full list [here](https://docs.wandb.ai/ref/python/init). e.g., ```--wandb_args project=test-project,name=test-run```. Also allows for the passing of the step to log things at (passed to `wandb.run.log`), e.g., `--wandb_args step=123`.
 
+- `--opik_args`: Enables Comet Opik tracing/logging. Accepts comma-separated key/value pairs that are forwarded to `opik.Opik(...)` (e.g., `project_name`, `workspace`, `host`, `api_key`) plus logging specific keys such as `dataset_prefix`, `dataset_name`, `experiment_prefix`, `trace_name`, and `log_sample_traces`. Example: `--opik_args project_name=lm-eval,dataset_prefix=lm-eval-`.
+
+- `--opik_config_args`: Additional metadata to attach to logs created through Opik (e.g., `benchmark=mmlu,framework=lm-eval`). These key/value pairs are stored on the summary trace, dataset items, and experiments created for each run.
+
 - `--hf_hub_log_args` : Logs evaluation results to Hugging Face Hub. Accepts a string with the arguments separated by commas. Available arguments:
   - `hub_results_org` - organization name on Hugging Face Hub, e.g., `EleutherAI`. If not provided, the results will be pushed to the owner of the Hugging Face token,
   - `hub_repo_name` - repository name on Hugging Face Hub (deprecated, `details_repo_name` and `results_repo_name` should be used instead), e.g., `lm-eval-results`,

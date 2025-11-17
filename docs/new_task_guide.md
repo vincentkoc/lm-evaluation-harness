@@ -277,6 +277,21 @@ If you would like to run evaluation on all prompt templates, you can simply call
 use_prompt: "promptsource:*"
 ```
 
+### Importing a Prompt from Comet Opik
+
+[Comet Opik](https://www.comet.com/docs/opik/) can also host prompt templates. You can reference these inside a task config via `use_prompt: "opik:<prompt-name>"` (optionally append `@<commit>` to target a specific version). For interoperability with the harness, store the prompt metadata as:
+
+```json
+{
+  "lm_eval_prompt": {
+    "doc_to_text": "Question: {{question}}\nAnswer:",
+    "doc_to_target": "{{answer}}"
+  }
+}
+```
+
+`doc_to_text` and `doc_to_target` must be present; any optional `doc_to_choice` data can be included in the same `lm_eval_prompt` dictionary. When configured this way, the harness will pull the template from Opik and use it in place of manually defining `doc_to_text`/`doc_to_target` in your YAML.
+
 ### Setting metrics
 
 You're almost done! Now we need to choose how to score our task.
