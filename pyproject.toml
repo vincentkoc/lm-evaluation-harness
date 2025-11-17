@@ -64,6 +64,7 @@ dev = ["pytest", "pytest-cov", "pytest-xdist", "pre-commit", "requests", "aiohtt
 gptq = ["auto-gptq[triton]>=0.6.0"]
 gptqmodel = ["gptqmodel>=1.0.9"]
 hf_transfer = ["hf_transfer"]
+opik = ["opik>=1.8.103"]
 ibm_watsonx_ai = ["ibm_watsonx_ai>=1.1.22", "python-dotenv"]
 ifeval = ["langdetect", "immutabledict", "nltk>=3.9.1"]
 ipex = ["optimum"]
